@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finance Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm personal ledger; the finding first, then what's under it.
+   IDEA: a bank statement's summary panel crossed with a newspaper markets chart.
+   PICTURE: full-bleed savings line in the green band; spending as ranked category bars.
+   COLOUR and TYPE: white ground, ink, signal green band; red only for debt. Space Grotesk + Inter.
+   LAYOUT: figure across the top, chart full-bleed, ruled stats row (checking, investments, cards, spending), spending, accounts. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f3ee);--mute:light-dark(#5b6168,#93a39b);--line:light-dark(#e3e6e8,#1c2d25);--mist:light-dark(#eafaf2,#0d1f17);--band:light-dark(#008f53,#0b3a26);--debt:light-dark(#c13b2a,#ff7a66);--warn:light-dark(#8a5800,#e8b04a);--cash:light-dark(#00a862,#2fd08a);--inv:light-dark(#0b0b10,#e9f3ee);--oth:light-dark(#9db1a8,#5d7368);--field:light-dark(#fff,#0d1f17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+input:disabled{opacity:.6;cursor:not-allowed}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.hero{background:var(--band);color:#fff;padding-bottom:0}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.eyebrow{font-size:14px;opacity:.85;margin:0 0 4px}
+.nw{font-size:clamp(40px,8vw,76px);line-height:1;margin:0;letter-spacing:-.02em;white-space:nowrap}
+.delta{font-size:15px;margin-top:10px;opacity:.95}
+.status{font-size:13px;text-align:right;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}.status span{opacity:.9}
+button.out{min-height:38px;background:transparent;color:#fff;border-color:#ffffff80;font-size:14px}button.out:hover{background:#ffffff1a}
+.fig{position:relative;height:clamp(180px,24vw,260px);margin:16px calc(-1*max(5vw,16px)) 0}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig .empty{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;opacity:.85;text-align:center;padding:0 24px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.stat{padding:20px max(2vw,12px);border-left:1px solid var(--line);background:none;border-top:0;border-right:0;border-bottom:0;border-radius:0;text-align:left;min-height:0;font:inherit;color:inherit;cursor:pointer}
+.stat:first-child{border-left:0}.stat:hover{background:var(--mist)}
+.stat span{display:block;font-size:14px;font-weight:500}
+.stat b{display:block;font:500 clamp(24px,3.2vw,34px)/1.15 "Space Grotesk",sans-serif;white-space:nowrap;margin:2px 0}
+.stat small{display:block;font-size:13px;color:var(--mute)}
+.debt{color:var(--debt)}.up{color:var(--cash)}
+.sec{margin-top:8px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.bar h2{font-size:clamp(24px,3vw,32px);margin:0;line-height:1.1}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button.pri,.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.danger{color:var(--debt)}
+button.ghost{border-color:transparent;background:none;padding:0 10px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-within{outline:3px solid var(--cash);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button.stat{display:block;min-height:0;padding:20px max(2vw,12px);border-radius:0;border-width:0 0 0 1px;background:none;text-align:left}button.stat:first-child{border-left:0}button.stat:hover{background:var(--mist)}
+@media(max-width:700px){button.stat:nth-child(3){border-left:0}button.stat:nth-child(n+3){border-top:1px solid var(--line)}}
+.note{background:var(--mist);border-radius:10px;padding:12px 16px;font-size:14px;margin:12px 0}
+.monthnav{display:flex;align-items:center;gap:4px}.monthnav strong{min-width:9.5em;text-align:center;font-weight:600}
+.spendhead{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;margin:6px 0 18px}
+.spendhead .num{font-size:clamp(34px,5vw,48px);line-height:1}
+.spendhead span{color:var(--mute);font-size:15px}
+.sgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+.cat{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 6px;border-radius:8px;cursor:pointer;width:100%;background:none;border:0;min-height:44px;font:inherit;color:inherit;text-align:left}
+.cat:hover,.cat.sel{background:var(--mist)}
+.cat .nm{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat .track{height:12px;border-radius:6px;background:var(--mist)}.cat.sel .track,.cat:hover .track{background:var(--bg)}
+.cat .track i{display:block;height:100%;border-radius:6px;background:var(--cash)}
+.cat .v{font:500 16px "Space Grotesk",sans-serif;white-space:nowrap;text-align:right;min-width:6.5em}
+.cat .v small{color:var(--mute);font:13px Inter;margin-left:6px}
+.h3{font:600 15px Inter,sans-serif;margin:0 0 10px;color:var(--mute)}
+.cols{display:flex;align-items:flex-end;gap:8px;height:190px;border-bottom:1px solid var(--line);padding-top:22px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;background:none;border:0;padding:0;min-height:0;cursor:pointer;color:inherit;font:inherit;position:relative}
+.col i{display:block;width:min(44px,100%);background:var(--oth);border-radius:6px 6px 0 0}
+.col.sel i{background:var(--cash)}
+.col em{font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap;margin-bottom:4px}
+.colx{display:flex;gap:8px}.colx span{flex:1;text-align:center;font-size:12px;color:var(--mute);padding-top:6px}
+.avg{font-size:14px;color:var(--mute);margin-top:12px}
+.txhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:32px 0 6px}
+.tx{display:grid;grid-template-columns:4.2em minmax(0,1fr) minmax(0,11em) 6.5em 36px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.tx .d{color:var(--mute);font-size:14px;white-space:nowrap}
+.tx .ds{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tx .ds small{display:block;color:var(--mute);font-size:12px}
+.tx .a{text-align:right;font-family:"Space Grotesk",sans-serif;white-space:nowrap}
+.tx select{min-height:36px;padding:4px 8px;font-size:14px}
+.tx button{min-height:36px;width:36px;padding:0;border-color:transparent;background:none;color:var(--mute);font-size:18px}
+.neg{color:var(--cash)}
+.group{margin-top:28px}
+.ghead{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:6px}
+.ghead h3{margin:0;font:600 17px Inter,sans-serif}.ghead small{color:var(--mute);font-size:13px;margin-left:8px;font-weight:400}
+.ghead .num{font-size:20px;white-space:nowrap}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:hover{background:var(--mist)}
+.row .nm{font-weight:500}.row .meta{font-size:13px;color:var(--mute)}
+.row .stale{color:var(--warn)}
+.row .amt{font-family:"Space Grotesk",sans-serif;font-size:19px;text-align:right;white-space:nowrap}
+.row input.bal{width:150px;text-align:right}
+.meter{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}
+.meter div{flex:1;height:6px;border-radius:3px;background:var(--mist);overflow:hidden;max-width:320px}
+.meter i{display:block;height:100%;background:var(--cash)}.meter i.hi{background:var(--warn)}.meter i.vhi{background:var(--debt)}
+input,select,textarea{font:16px Inter,sans-serif;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);width:100%}
+textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+dialog{border:0;border-radius:16px;padding:0;width:min(500px,94vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0005}
+dialog::backdrop{background:#0008}
+dialog form{padding:24px;display:grid;gap:14px}
+dialog h2{margin:0;font-size:24px}
+label{display:grid;gap:4px;font-size:14px;font-weight:500}
+label small,.hint{font-weight:400;color:var(--mute);font-size:13px;margin:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.acts .grow{margin-right:auto}
+.savebar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;display:none;gap:8px;justify-content:flex-end}
+.savebar.on{display:flex}
+.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+details{margin-top:40px;border-top:1px solid var(--line);padding-top:16px}
+summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.emptyrow{padding:14px 4px;color:var(--mute);font-size:14px;border-bottom:1px solid var(--line)}
+.links{border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,24px);margin:12px 0 8px;background:var(--mist)}
+.links h3{margin:0 0 6px;font:600 18px Inter,sans-serif}
+.links .hint{margin:6px 0}
+.steps{margin:10px 0 16px;padding-left:22px;font-size:15px}.steps li{margin:4px 0}
+.steps a{color:inherit;font-weight:600}
+.pform{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
+.pform .perr,.pform .tools{grid-column:1/-1}.perr{color:var(--debt)}
+.lhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.lrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:12px 0;border-top:1px solid var(--line)}
+.lrow .meta{font-size:13px;color:var(--mute)}
+.lk{color:light-dark(#00804c,#2fd08a);font-weight:500}
+#syncNote{font-weight:500}
+#bKeys{min-height:0;padding:0;margin-left:4px;text-decoration:underline;font-size:13px;color:inherit}
+@media(max-width:700px){.pform{grid-template-columns:1fr}}
+
+hr{border:0;border-top:1px solid var(--line);margin:48px 0 32px}
+@media(max-width:860px){.sgrid{grid-template-columns:1fr}}
+@media(max-width:700px){.stats{grid-template-columns:1fr 1fr}.stat:nth-child(3){border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}.status{text-align:left}
+ .tx{grid-template-columns:minmax(0,1fr) auto 36px;row-gap:2px}.tx .d{grid-column:1;grid-row:2;font-size:12px}.tx .ds{grid-column:1;grid-row:1}.tx .a{grid-column:2;grid-row:1}.tx select{grid-column:2;grid-row:2;width:9.5em}.tx button{grid-column:3;grid-row:1/3}
+ .cat{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto}.cat .v small{display:none}.cat .v{min-width:0}}
+@media(max-width:420px){.two{grid-template-columns:1fr}.row input.bal{width:120px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script src="/fh.js"></script>
+</head><body>
+<header class="band hero"><div class="wrap">
+  <div class="top">
+    <div><p class="eyebrow">Total savings</p><h1 class="nw num" id="nw">—</h1><div class="delta" id="delta">Loading your accounts…</div></div>
+    <div class="status"><span id="syncNote"></span><span id="who"></span><button class="out" id="bOut">Sign out</button></div>
+  </div>
+  <div class="fig" id="fig"><svg id="chart" aria-label="Savings over time"></svg><div class="empty" id="figEmpty" hidden></div></div>
+</div></header>
+<section class="wrap"><div class="stats" id="stats"></div></section>
+
+<main class="band"><div class="wrap">
+ <section class="sec" id="spending">
+  <div class="bar"><h2>Monthly spending</h2>
+   <div class="tools">
+    <div class="monthnav"><button class="ghost" id="mPrev" aria-label="Previous month">‹</button><strong id="mLabel">—</strong><button class="ghost" id="mNext" aria-label="Next month">›</button></div>
+   </div></div>
+  <div id="spendNote" class="note" hidden></div>
+  <div class="spendhead"><b class="num" id="spTotal">—</b><span id="spDelta"></span></div>
+  <div class="sgrid">
+   <div><p class="h3">By category <span id="catHint" style="font-weight:400"></span></p><div id="cats"></div></div>
+   <div><p class="h3">Last 6 months</p><div class="cols" id="cols"></div><div class="colx" id="colx"></div><p class="avg" id="avg"></p></div>
+  </div>
+  <div class="txhead"><h3 style="margin:0;font:600 17px Inter" id="txTitle">Transactions</h3>
+   <div class="tools">
+    <button class="pri" id="bLinkSpend">+ Link a card or bank</button>
+    <label class="btn file">Import CSV<input type="file" id="csv" accept=".csv,text/csv"></label>
+    <button id="bAddTx">+ Add a charge</button></div></div>
+  <div id="txList"></div>
+  <div style="margin-top:10px"><button class="ghost" id="bMore" hidden>Show all</button></div>
+ </section>
+
+ <hr>
+ <section class="sec" id="accounts">
+  <div id="demoNote" class="note" hidden>These accounts are samples. Add your first account and they go away.</div>
+  <div class="bar"><h2>Accounts</h2>
+   <div class="tools"><button id="bUpdate" disabled>Update balances</button><button class="pri" id="bAdd" disabled>+ Add account</button></div></div>
+    <section class="links" id="linksBox" hidden>
+   <div id="plaidSetup" hidden>
+    <h3>Link your accounts automatically</h3>
+    <p class="hint">Finance Hub connects to your bank, card and investment accounts through Plaid. You sign in to each bank in Plaid’s own window, so this app never sees your bank passwords. One-time setup, about 5 minutes:</p>
+    <ol class="steps">
+     <li>Create a free account at <a href="https://dashboard.plaid.com/signup" target="_blank" rel="noopener">dashboard.plaid.com/signup</a>. If it asks about a plan, choose the free <b>Trial</b>.</li>
+     <li>In the Plaid dashboard, open <b>Developers → Keys</b>.</li>
+     <li>Copy your <b>client_id</b> and your <b>Production</b> secret into the boxes below. (To try it with fake test data first, use the Sandbox secret and pick “Test data”.)</li>
+    </ol>
+    <form id="plaidForm" class="pform">
+     <label>Client ID<input id="pId" autocomplete="off" spellcheck="false" required></label>
+     <label>Secret<input id="pSecret" type="password" autocomplete="off" spellcheck="false" required></label>
+     <label>Which accounts?<select id="pEnv"><option value="production">My real accounts (Production)</option><option value="sandbox">Test data only (Sandbox)</option></select></label>
+     <p class="hint perr" id="pErr" role="alert"></p>
+     <div class="tools"><button class="pri" type="submit" id="pSave">Save and continue</button><button type="button" id="pCancel" hidden>Cancel</button></div>
+    </form>
+    <p class="hint">Your keys are saved only in this app’s <code>data</code> folder on this laptop.</p>
+   </div>
+   <div id="plaidLinked" hidden>
+    <div class="lhead"><h3>Linked connections</h3>
+     <div class="tools"><button id="bSync">Sync now</button><button id="bLinkInv">+ Investment account</button><button class="pri" id="bLinkBank">+ Bank or card</button></div></div>
+    <div id="linkRows"></div>
+    <p class="hint" id="linkFoot"></p>
+   </div>
+  </section>
+  <div id="groups"></div>
+  <div class="savebar" id="savebar"><button id="bCancel">Cancel</button><button class="pri" id="bSaveAll">Save balances</button></div>
+ </section>
+
+ <details><summary>Your account</summary>
+  <form id="pwForm" style="display:grid;gap:12px;max-width:420px;margin-top:6px">
+   <label>Current password<input id="pwCur" type="password" autocomplete="current-password" required></label>
+   <label>New password <small>at least 10 characters</small><input id="pwNew" type="password" autocomplete="new-password" required></label>
+   <label>Confirm new password<input id="pwConf" type="password" autocomplete="new-password" required></label>
+   <p class="hint" id="pwErr" role="alert" style="color:var(--debt)"></p>
+   <div><button class="pri" type="submit">Change password</button></div>
+  </form>
+  <p class="hint" style="margin-top:12px">Changing your password signs you out everywhere else. Your data is saved in the app’s <code>data</code> folder, with a daily backup in <code>data/backups</code>.</p>
+ </details>
+ <details style="margin-top:16px"><summary>Back up or restore</summary>
+  <p class="hint">Copy a backup of everything (accounts, balance history, transactions and category rules), or paste one back in to restore it.</p>
+  <div class="tools" style="margin:10px 0"><button id="bCopy">Copy backup</button><button id="bRestore">Restore from pasted backup</button></div>
+  <textarea id="restoreTxt" placeholder="Paste a backup here"></textarea>
+ </details>
+</div></main>
+
+<dialog id="dlg"><form id="frm" method="dialog">
+  <h2 id="dTitle">Add account</h2>
+  <label>Name<input id="fName" required maxlength="60" placeholder="e.g. High-yield savings"></label>
+  <div class="two">
+    <label>Institution<input id="fInst" maxlength="40" placeholder="Bank or broker"></label>
+    <label>Type<select id="fType"></select></label>
+  </div>
+  <label><span id="lBal">Current balance</span><input id="fBal" type="number" step="0.01" inputmode="decimal" required></label>
+  <div class="two" id="credFields">
+    <label>Credit limit<input id="fLimit" type="number" step="1" min="0" inputmode="decimal"></label>
+    <label>APR %<input id="fApr" type="number" step="0.01" min="0" inputmode="decimal"></label>
+  </div>
+  <p class="hint" id="linkNote" hidden>This account is linked, so its balance updates automatically when you sync. To stop syncing it, remove the connection under Linked connections.</p>
+  <p class="hint">Use nicknames only. Don't enter account numbers or passwords.</p>
+  <div class="acts"><button type="button" class="danger grow" id="bDel" hidden>Delete</button><button type="button" id="bClose">Cancel</button><button type="submit" class="pri">Save</button></div>
+</form></dialog>
+
+<dialog id="dlgTx"><form id="frmTx" method="dialog">
+  <h2>Add a charge</h2>
+  <div class="two"><label>Date<input id="tDate" type="date" required></label><label>Amount<input id="tAmt" type="number" step="0.01" inputmode="decimal" required placeholder="0.00"></label></div>
+  <label>Description<input id="tDesc" required maxlength="80" placeholder="e.g. Dinner with friends"></label>
+  <label>Category<select id="tCat"></select></label>
+  <p class="hint">Use a negative amount for a refund.</p>
+  <div class="acts"><button type="button" id="tClose">Cancel</button><button type="submit" class="pri">Add</button></div>
+</form></dialog>
+
+<dialog id="dlgImp"><form id="frmImp" method="dialog">
+  <h2>Import statement</h2>
+  <p id="impSum" style="margin:0"></p>
+  <label>From which account? <small>Optional</small><select id="impAcct"></select></label>
+  <p class="hint">Card payments and transfers are filed under “Transfers & payments” and left out of your spending total. Charges already imported are skipped.</p>
+  <div class="acts"><button type="button" id="impClose">Cancel</button><button type="submit" class="pri" id="impGo">Import</button></div>
+</form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const {CATS,EXCLUDED,categorize,key,readStatement}=FH;
+const TYPES={savings:['Savings','sav'],brokerage:['Brokerage','inv'],retirement:['Retirement (401k / IRA)','inv'],crypto:['Crypto','inv'],credit:['Credit card','cc'],checking:['Checking','chk'],other:['Other asset','chk'],loan:['Loan','loan']};
+const GROUPS=[['sav','Savings',''],['inv','Investments','Brokerage, retirement & crypto'],['cc','Credit cards',''],['chk','Checking & other',''],['loan','Loans','']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f0=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+const f2=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const grp=t=>(TYPES[t]||TYPES.other)[1];
+const isDebt=t=>t==='credit'||t==='loan';
+const mAdd=(m,n)=>{let [y,mo]=m.split('-').map(Number);mo+=n;while(mo<1){mo+=12;y--}while(mo>12){mo-=12;y++}return y+'-'+String(mo).padStart(2,'0')};
+const mName=(m,o={month:'long',year:'numeric'})=>new Date(+m.slice(0,4),+m.slice(5,7)-1,1).toLocaleDateString('en-US',o);
+const uid6=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+// ---------- sample data (shown only until you add your own) ----------
+const SAMPLE=[
+ {id:'s1',name:'High-yield savings',inst:'Online bank',type:'savings',bal:28500,updated:today()},
+ {id:'s2',name:'Emergency fund',inst:'Main bank',type:'savings',bal:12000,updated:today()},
+ {id:'s3',name:'Brokerage',inst:'Broker',type:'brokerage',bal:41200,updated:today()},
+ {id:'s4',name:'Roth IRA',inst:'Broker',type:'retirement',bal:18900,updated:today()},
+ {id:'s5',name:'401(k)',inst:'Employer plan',type:'retirement',bal:52300,updated:'2026-09-30'},
+ {id:'s6',name:'Travel card',inst:'Card issuer',type:'credit',bal:1840,limit:15000,apr:24.99,updated:today()},
+ {id:'s7',name:'Cash-back card',inst:'Card issuer',type:'credit',bal:620,limit:8000,apr:21.49,updated:today()},
+ {id:'s8',name:'Everyday checking',inst:'Main bank',type:'checking',bal:6420,updated:today()}];
+const SAMPLE_H=[24,25.5,25.1,27.2,28,29.5,31,32.4,31.8,36,38.2,40.5].map((v,i)=>({d:'2026-'+String(i+1).padStart(2,'0')+'-01',nw:0,sav:v*1000}));
+const SAMPLE_TX=(()=>{const T={};let s=7;const rnd=()=>(s=(s*9301+49297)%233280)/233280;
+ const months=['2026-06','2026-07','2026-08','2026-09','2026-10','2026-11'];
+ months.forEach((m,mi)=>{const it=[];const add=(day,desc,amt,cat)=>it.push({id:'x'+mi+'-'+it.length,d:m+'-'+String(day).padStart(2,'0'),desc,amt:Math.round(amt*100)/100,cat});
+  add(1,'Rent',2650,'Housing');add(12,'Con Edison',78+mi*9,'Utilities & phone');add(18,'Verizon Wireless',70,'Utilities & phone');
+  for(let i=0;i<4;i++)add(3+i*7,'Whole Foods Market',70+rnd()*60,'Groceries');
+  for(let i=0;i<3;i++)add(5+i*9,"Trader Joe's",40+rnd()*35,'Groceries');
+  for(let i=0;i<9;i++)add(2+i*3,['Sweetgreen','Local café','Starbucks','Pizza place','Ramen bar'][i%5],8+rnd()*(i%3?18:55),'Dining & coffee');
+  add(2,'MTA OMNY',132,'Transport');for(let i=0;i<3;i++)add(8+i*6,'Uber',14+rnd()*22,'Transport');
+  for(let i=0;i<2+(mi%3);i++)add(6+i*8,'Amazon',20+rnd()*70,'Shopping');
+  add(9,'Netflix',15.49,'Subscriptions');add(14,'Spotify',11.99,'Subscriptions');add(21,'iCloud storage',2.99,'Subscriptions');
+  add(1,'Gym membership',185,'Health & fitness');add(16,'CVS Pharmacy',12+rnd()*25,'Health & fitness');
+  if(mi%2)add(20,'Concert tickets',60+rnd()*90,'Entertainment');
+  if(m==='2026-10')add(11,'LOT Polish Airlines',1240,'Travel');
+  if(m==='2026-08')add(24,'Weekend hotel',410,'Travel');
+  add(25,'Card payment — thank you',1800,'Transfers & payments');
+  T[m]=it});return T})();
+
+// ---------- state ----------
+let accounts=[],history=[],tx={},rules={},store='loading',plaidStatus=null,editing=null,bulk=false;
+let cur=null,curAuto=true,catSel=null,showAll=false,pendingImp=null;
+let q=Promise.resolve();
+const enqueue=fn=>(q=q.then(fn).catch(e=>toast('Couldn’t save: '+((e&&(e.code||e.message))||'error'))));
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3000)}
+const demoA=()=>accounts.length===0&&store!=='loading';
+const demoT=()=>store!=='loading'&&!Object.values(tx).some(a=>a.length);
+const viewA=()=>demoA()?SAMPLE:accounts;
+const viewH=()=>demoA()?SAMPLE_H:history;
+const viewT=()=>demoT()?SAMPLE_TX:tx;
+
+function totals(list){const t={sav:0,inv:0,cc:0,chk:0,loan:0,ccLim:0,ccBal:0,ccApr:0};
+ for(const a of list){const b=+a.bal||0;t[grp(a.type)]+=b;if(a.type==='credit'&&+a.limit>0){t.ccBal+=b;t.ccLim+=+a.limit}if(a.type==='credit'&&b>0&&+a.apr>0)t.ccApr=Math.max(t.ccApr,+a.apr)}
+ t.assets=t.sav+t.inv+t.chk;t.debt=t.cc+t.loan;t.nw=t.assets-t.debt;return t}
+function monthSpend(T,m){const by={};let total=0,n=0;for(const x of (T[m]||[])){if(EXCLUDED.has(x.cat))continue;by[x.cat]=(by[x.cat]||0)+x.amt;total+=x.amt;n++}return{by,total,n}}
+function ago(d){if(!d)return'';const n=Math.round((Date.now()-new Date(d+'T12:00:00'))/864e5);return n<=0?'today':n===1?'yesterday':n+' days ago'}
+
+// ---------- render ----------
+function render(){renderTop();renderSpend();renderAccounts()}
+function renderTop(){
+ const list=viewA(),t=totals(list),H=viewH();
+ $('nw').textContent=f0.format(t.sav);
+ const nSav=list.filter(a=>a.type==='savings').length;
+ const prev=[...H].reverse().find(p=>p.d<today()&&isFinite(p.sav));
+ if(store==='loading')$('delta').textContent='Loading your accounts…';
+ else if(prev){const d=t.sav-prev.sav;$('delta').textContent=(d>=0?'▲ ':'▼ ')+f0.format(Math.abs(d))+' since '+new Date(prev.d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+' · '+nSav+' savings account'+(nSav===1?'':'s')}
+ else $('delta').textContent=nSav?'Across '+nSav+' savings account'+(nSav===1?'':'s'):'Add a savings account to start tracking';
+ const util=t.ccLim?Math.round(t.ccBal/t.ccLim*100):null;
+ const T=viewT(),m=latestMonth(),sp=m?monthSpend(T,m):{total:0},pv=m?monthSpend(T,mAdd(m,-1)):{total:0};
+ const nCards=list.filter(a=>a.type==='credit').length;
+ const stats=[
+  ['accounts','Investments',f0.format(t.inv),f0.format(list.filter(a=>a.type==='retirement').reduce((s,a)=>s+(+a.bal||0),0))+' in retirement',''],
+  ['accounts','Credit cards',f0.format(t.cc),util==null?nCards+' cards':util+'% of limits used'+(util>30?' — aim under 30%':''),t.cc?'debt':''],
+  ['spending','Spent in '+(m?mName(m,{month:'long'}):'—'),f0.format(sp.total),pv.total?(sp.total<=pv.total?'▼ ':'▲ ')+f0.format(Math.abs(sp.total-pv.total))+' vs '+mName(mAdd(m,-1),{month:'short'}):'Import a statement',''],
+  ['accounts','Checking',f0.format(list.filter(a=>a.type==='checking').reduce((s,a)=>s+(+a.bal||0),0)),(n=>n+(n===1?' account':' accounts'))(list.filter(a=>a.type==='checking').length),'']];
+ $('stats').innerHTML=stats.map(([go,l,v,s,c])=>`<button class="stat" data-go="${go}"><span>${esc(l)}</span><b class="${c}">${esc(v)}</b><small>${esc(s)}</small></button>`).join('');
+ draw();
+}
+function latestMonth(){const ks=Object.keys(viewT()).filter(k=>viewT()[k].length).sort();return ks[ks.length-1]||null}
+
+function renderSpend(){
+ const T=viewT();
+ if(curAuto||!cur)cur=latestMonth()||today().slice(0,7);
+ $('spendNote').hidden=!demoT();
+ $('spendNote').textContent=plaidStatus&&plaidStatus.items.some(i=>i.kind!=='investments')?'Your linked transactions are on their way. The first sync can take a few minutes, then press Sync now. Sample spending is shown until then.':'This is sample spending. Link a card or bank to see your own (or import a CSV statement).';
+ $('mLabel').textContent=mName(cur);
+ const s=monthSpend(T,cur),p=monthSpend(T,mAdd(cur,-1));
+ $('spTotal').textContent=f0.format(s.total);
+ $('spDelta').textContent=s.n?(p.total?(s.total<=p.total?'▼ ':'▲ ')+f0.format(Math.abs(s.total-p.total))+' vs '+mName(mAdd(cur,-1),{month:'long'})+' · ':'')+s.n+' charges':'No spending recorded for this month yet';
+ const cats=Object.entries(s.by).filter(([,v])=>v>0.005).sort((a,b)=>b[1]-a[1]);
+ const max=cats.length?cats[0][1]:1;
+ $('catHint').textContent=cats.length?'· tap one to see its charges':'';
+ $('cats').innerHTML=cats.length?cats.map(([c,v])=>`<button class="cat ${catSel===c?'sel':''}" data-cat="${esc(c)}"><span class="nm">${esc(c)}</span><span class="track"><i style="width:${Math.max(2,v/max*100)}%"></i></span><span class="v">${esc(f0.format(v))}<small>${Math.round(v/s.total*100)}%</small></span></button>`).join(''):'<div class="emptyrow">Nothing here yet. Import a statement or add a charge.</div>';
+ // six-month columns
+ const ms=[];for(let i=5;i>=0;i--)ms.push(mAdd(cur,-i));
+ const vals=ms.map(m=>monthSpend(T,m).total),mx=Math.max(...vals,1);
+ $('cols').innerHTML=ms.map((m,i)=>`<button class="col ${m===cur?'sel':''}" data-m="${m}" aria-label="${esc(mName(m))}: ${esc(f0.format(vals[i]))}"><em>${vals[i]?esc(f0.format(vals[i]).replace(/,(\d{3})$/,(_,x)=>'.'+x[0]+'k')):''}</em><i style="height:${vals[i]/mx*100}%"></i></button>`).join('');
+ $('colx').innerHTML=ms.map(m=>`<span>${esc(mName(m,{month:'short'}))}</span>`).join('');
+ const withData=vals.filter(v=>v>0);
+ $('avg').textContent=withData.length>1?'Average '+f0.format(withData.reduce((a,b)=>a+b,0)/withData.length)+' a month over '+withData.length+' months':'';
+ // transactions
+ let items=(T[cur]||[]).slice().sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.amt-a.amt);
+ if(catSel)items=items.filter(x=>x.cat===catSel);
+ $('txTitle').textContent=(catSel?catSel:'Transactions')+' · '+mName(cur,{month:'long'});
+ const shown=showAll?items:items.slice(0,15);
+ $('bMore').hidden=items.length<=15;$('bMore').textContent=showAll?'Show fewer':'Show all '+items.length;
+ $('txList').innerHTML=shown.length?shown.map(x=>`<div class="tx" data-id="${esc(x.id)}"><span class="d">${esc(new Date(x.d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}))}</span><span class="ds">${esc(x.desc)}${x.acct?`<small>${esc(x.acct)}</small>`:''}</span><select aria-label="Category">${CATS.map(c=>`<option${c===x.cat?' selected':''}>${esc(c)}</option>`).join('')}</select><span class="a ${x.amt<0?'neg':''}">${esc(f2.format(x.amt))}</span><button aria-label="Remove">×</button></div>`).join(''):(catSel?'':'<div class="emptyrow">No charges for '+esc(mName(cur))+'.</div>');
+}
+function renderAccounts(){
+ const list=viewA();
+ $('demoNote').hidden=!demoA();
+ $('bAdd').disabled=store==='loading';$('bUpdate').disabled=store==='loading'||demoA();
+ $('savebar').classList.toggle('on',bulk);
+ $('groups').innerHTML=GROUPS.map(([g,name,sub])=>{
+  const rows=list.filter(a=>grp(a.type)===g).sort((a,b)=>b.bal-a.bal);
+  if(!rows.length&&(g==='loan'||g==='chk'))return'';
+  const sum=rows.reduce((s,a)=>s+(+a.bal||0),0),d=(g==='cc'||g==='loan')&&sum;
+  return`<section class="group"><div class="ghead"><h3>${esc(name)}<small>${esc(sub)}</small></h3><span class="num ${d?'debt':''}">${d?'−':''}${f0.format(sum)}</span></div>`+
+  (rows.length?rows.map(rowHtml).join(''):`<div class="emptyrow">No ${esc(name.toLowerCase())} yet.</div>`)+'</section>'}).join('');
+}
+function rowHtml(a){
+ const stale=a.updated&&(Date.now()-new Date(a.updated+'T12:00:00'))/864e5>30,d=isDebt(a.type);
+ let h=`<div class="row" data-id="${esc(a.id)}" tabindex="0"><div><div class="nm">${esc(a.name)}</div><div class="meta">${a.linked?'<span class="lk">Linked'+(a.mask?' ··'+esc(a.mask):'')+'</span> · ':''}${esc(a.inst?a.inst+' · ':'')}${esc((TYPES[a.type]||TYPES.other)[0])} · <span class="${stale?'stale':''}">${a.linked?'synced':'updated'} ${esc(ago(a.updated))}</span>${a.apr?' · '+esc(a.apr)+'% APR':''}</div></div>`;
+ h+=bulk&&!a.linked?`<input class="bal" type="number" step="0.01" inputmode="decimal" data-bal="${esc(a.id)}" value="${esc(a.bal)}" aria-label="Balance for ${esc(a.name)}">`:`<div class="amt ${d?'debt':''}">${d&&a.bal?'−':''}${esc(f2.format(+a.bal||0))}</div>`;
+ if(a.type==='credit'&&+a.limit>0){const p=Math.min(100,a.bal/a.limit*100);h+=`<div class="meter"><div><i class="${p>50?'vhi':p>30?'hi':''}" style="width:${p}%"></i></div>${Math.round(p)}% of ${esc(f0.format(a.limit))} limit</div>`}
+ return h+'</div>';
+}
+
+const svg=$('chart');
+function draw(){
+ const H=viewH().filter(p=>isFinite(p.sav)),W=svg.clientWidth,Ht=svg.clientHeight,e=$('figEmpty');
+ if(!W)return;
+ if(H.length<2){svg.innerHTML='';e.hidden=false;e.textContent=store==='loading'?'':'Your savings line starts here. Each day you update balances adds a point.';return}
+ e.hidden=true;
+ const vals=H.map(p=>p.sav),lo=Math.min(...vals),hi=Math.max(...vals),pad=(hi-lo)*.15||Math.abs(hi)*.05||1;
+ const y0=lo-pad,y1=hi+pad,t0=+new Date(H[0].d),t1=+new Date(H[H.length-1].d);
+ const L=W<520?16:24,R=W<520?16:24,T=24,B=34;
+ const X=d=>L+((+new Date(d))-t0)/((t1-t0)||1)*(W-L-R),Y=v=>T+(1-(v-y0)/(y1-y0))*(Ht-T-B);
+ const pts=H.map(p=>[X(p.d),Y(p.sav)]);
+ const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join('');
+ const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',year:W<520?undefined:'numeric'});
+ const last=pts[pts.length-1];
+ svg.innerHTML=`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+ <line x1="0" x2="${W}" y1="${Y(hi)}" y2="${Y(hi)}" stroke="#fff" stroke-opacity=".25" stroke-dasharray="3 5"/>
+ <text x="${L}" y="${Y(hi)-7}" fill="#fff" fill-opacity=".85" font-size="12" font-family="Inter">High ${esc(f0.format(hi))}</text>
+ <path d="${line}L${last[0]},${Ht}L${pts[0][0]},${Ht}Z" fill="url(#g)"/>
+ <path d="${line}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+ <circle cx="${last[0]}" cy="${last[1]}" r="5" fill="#fff"/>
+ <text x="${L}" y="${Ht-12}" fill="#fff" fill-opacity=".85" font-size="12" font-family="Inter">${esc(fmt(H[0].d))}</text>
+ <text x="${W-R}" y="${Ht-12}" fill="#fff" fill-opacity=".85" font-size="12" font-family="Inter" text-anchor="end">${esc(fmt(H[H.length-1].d))}</text>`;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+// ---------- storage (saved by the app on this computer) ----------
+function clean(a){const o={kind:'account',name:String(a.name||'').slice(0,60),inst:String(a.inst||'').slice(0,40),type:TYPES[a.type]?a.type:'other',bal:Math.round((+a.bal||0)*100)/100,updated:/^\d{4}-\d\d-\d\d$/.test(a.updated)?a.updated:today()};if(+a.limit>0)o.limit=+a.limit;if(+a.apr>0)o.apr=+a.apr;if(a.linked){o.linked=1;o.item=String(a.item||'').slice(0,80)}if(/^\d{2,4}$/.test(a.mask||''))o.mask=a.mask;return o}
+function cleanTx(x){return{id:String(x.id).slice(0,40),d:x.d,desc:String(x.desc||'').slice(0,80),amt:Math.round((+x.amt||0)*100)/100,cat:CATS.includes(x.cat)?x.cat:'Other',...(x.acct?{acct:String(x.acct).slice(0,60)}:{}),...(x.man?{man:1}:{}),...(x.src==='plaid'?{src:'plaid'}:{})}}
+function withPoint(list){const t=totals(list),H=history.filter(p=>p.d!==today());H.push({d:today(),nw:t.nw,assets:t.assets,debt:t.debt,sav:t.sav,inv:t.inv});H.sort((a,b)=>a.d<b.d?-1:1);return H.slice(-500)}
+async function api(method,url,body){
+ let r;try{r=await fetch(url,{method,headers:{'Content-Type':'application/json','X-FH':'1'},body:body===undefined?undefined:JSON.stringify(body),credentials:'same-origin'})}
+ catch(e){throw new Error('can’t reach the app. Is the Finance Hub window still open?')}
+ if(r.status===401&&url!=='/api/password'){location.replace('/login');throw new Error('signed out')}
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('error '+r.status));return j}
+const persist=()=>api('PUT','/api/data',{accounts:accounts.map(a=>({...clean(a),id:a.id})),history,tx:Object.fromEntries(Object.entries(tx).filter(([,v])=>v.length).map(([m,v])=>[m,v.map(cleanTx)])),rules});
+async function saveAccounts(changed,removedIds=[]){
+ let next=accounts.filter(a=>!removedIds.includes(a.id));
+ for(const c of changed){const i=next.findIndex(a=>a.id===c.id);i<0?next.push(c):next[i]=c}
+ history=withPoint(next);accounts=next;render();await persist()}
+async function saveMonths(){render();await persist()}
+async function saveRules(){await persist()}
+
+function applyData(d){d=d||{};
+ accounts=(Array.isArray(d.accounts)?d.accounts:[]).filter(a=>a&&a.id);
+ history=(Array.isArray(d.history)?d.history:[]).filter(p=>p&&typeof p.d==='string');
+ tx={};if(d.tx&&typeof d.tx==='object')for(const [m,v] of Object.entries(d.tx))if(/^\d{4}-\d\d$/.test(m)&&Array.isArray(v))tx[m]=v.filter(i=>i&&i.id&&/^\d{4}-\d\d-\d\d$/.test(i.d)&&isFinite(i.amt));
+ rules=d.rules&&typeof d.rules==='object'?d.rules:{}}
+async function reload(){const j=await api('GET','/api/data');applyData(j.data);await loadPlaid();render()}
+async function init(){
+ render();
+ try{
+  const j=await api('GET','/api/data');applyData(j.data);
+  $('who').textContent='Signed in as '+(j.user&&j.user.username||'');
+  store='server';await loadPlaid();render();
+  // sync on open if it's been a while
+  const stale=plaidStatus&&plaidStatus.items.some(i=>!i.last_sync||Date.now()-new Date(i.last_sync)>4*36e5);
+  if(stale)syncNow(true);
+ }catch(e){if(e.message!=='signed out')$('delta').textContent='Couldn’t load your data: '+e.message}
+}
+
+// ---------- linked accounts (Plaid) ----------
+let linkBusy=false,showKeys=false;
+const since=iso=>{if(!iso)return'not synced yet';const m=Math.round((Date.now()-new Date(iso))/6e4);return 'synced '+(m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago')};
+const setSync=t=>{$('syncNote').textContent=t;$('bSync').disabled=!!t};
+async function loadPlaid(){try{plaidStatus=await api('GET','/api/plaid/status')}catch(e){if(e.message==='signed out')throw e;plaidStatus=null}renderLinks()}
+function renderLinks(){
+ const s=plaidStatus;$('linksBox').hidden=!s;if(!s)return;
+ const setup=!s.configured||showKeys;
+ $('plaidSetup').hidden=!setup;$('plaidLinked').hidden=setup;$('pCancel').hidden=!s.configured;
+ if(setup){if(s.env)$('pEnv').value=s.env;return}
+ $('linkRows').innerHTML=s.items.length?s.items.map(it=>`<div class="lrow" data-item="${esc(it.item_id)}"><div><b>${esc(it.institution)}</b><div class="meta">${it.kind==='investments'?'Investments':'Bank & cards'} · ${it.accounts} account${it.accounts===1?'':'s'} · ${it.error?'<span class="debt">'+esc(it.error.message)+'</span>':esc(since(it.last_sync))}</div></div><div class="tools">${it.error?'<button class="pri" data-act="fix">Reconnect</button>':''}<button class="danger" data-act="rm">Remove</button></div></div>`).join(''):'<div class="lrow"><span class="hint">Nothing linked yet. Start with a bank or credit card.</span></div>';
+ $('linkFoot').innerHTML=(s.env==='sandbox'?'Test mode: in Plaid’s window pick any bank and sign in with <code>user_good</code> / <code>pass_good</code>. ':'')+'Balances and transactions sync when you open the app (if it’s been 4+ hours) or when you press Sync now. <button class="ghost" type="button" id="bKeys">Change Plaid keys</button>';
+}
+function loadPlaidScript(){return new Promise((ok,no)=>{if(window.Plaid)return ok();const sc=document.createElement('script');sc.src='https://cdn.plaid.com/link/v2/stable/link-initialize.js';sc.onload=ok;sc.onerror=()=>no(new Error('couldn’t load Plaid. Check your internet connection.'));document.head.appendChild(sc)})}
+async function openLink(kind,itemId){
+ if(!plaidStatus||!plaidStatus.configured){showKeys=false;renderLinks();$('linksBox').scrollIntoView({block:'center'});$('pId').focus();toast('Add your Plaid keys first. It only takes a few minutes.');return}
+ if(linkBusy)return;linkBusy=true;
+ try{
+  await loadPlaidScript();
+  const {link_token}=await api('POST','/api/plaid/link-token',{kind,item_id:itemId});
+  const h=window.Plaid.create({token:link_token,
+   onSuccess:(public_token,meta)=>{linkBusy=false;const name=meta&&meta.institution&&meta.institution.name||'account';
+    enqueue(async()=>{setSync(itemId?'Reconnecting…':'Linking '+name+'…');
+     try{if(itemId)await api('POST','/api/plaid/sync',{});else await api('POST','/api/plaid/exchange',{public_token,institution:meta&&meta.institution?{id:meta.institution.institution_id,name:meta.institution.name}:null,kind});
+      await reload();toast(itemId?'Reconnected '+name:'Linked '+name)}
+     finally{setSync('')}})},
+   onExit:err=>{linkBusy=false;if(err)toast(err.display_message||err.error_message||'Linking stopped')}});
+  h.open();
+ }catch(e){linkBusy=false;toast('Couldn’t start linking: '+e.message)}
+}
+function syncNow(quiet){return enqueue(async()=>{setSync('Syncing…');
+ try{const r=await api('POST','/api/plaid/sync',{});await reload();if(!quiet||r.problems)toast(r.problems?r.problems+' connection'+(r.problems>1?'s need':' needs')+' attention':r.added?'Synced · '+r.added+' new transaction'+(r.added>1?'s':''):'Up to date')}
+ catch(e){toast('Sync failed: '+e.message)}finally{setSync('')}})}
+$('bLinkSpend').onclick=()=>openLink('banking');
+$('bLinkBank').onclick=()=>openLink('banking');
+$('bLinkInv').onclick=()=>openLink('investments');
+$('bSync').onclick=()=>syncNow(false);
+$('linksBox').addEventListener('click',e=>{
+ if(e.target.id==='bKeys'){showKeys=true;renderLinks();$('pId').focus();return}
+ const b=e.target.closest('button[data-act]');if(!b)return;const id=b.closest('.lrow').dataset.item;
+ if(b.dataset.act==='fix')return openLink('banking',id);
+ if(b.dataset.act==='rm'){if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again to remove';return}
+  enqueue(async()=>{await api('POST','/api/plaid/remove',{item_id:id});await reload();toast('Connection removed. Its accounts stay as manual accounts.')})}
+});
+$('pCancel').onclick=()=>{showKeys=false;renderLinks()};
+$('plaidForm').onsubmit=async e=>{e.preventDefault();$('pErr').textContent='';$('pSave').disabled=true;
+ try{await api('POST','/api/plaid/config',{client_id:$('pId').value,secret:$('pSecret').value,env:$('pEnv').value});$('plaidForm').reset();showKeys=false;await loadPlaid();toast('Plaid is set up. Now link your first account.')}
+ catch(err){$('pErr').textContent=err.message}
+ $('pSave').disabled=false};
+
+// ---------- account: sign out & password ----------
+$('bOut').onclick=async()=>{try{await api('POST','/api/logout',{})}catch(e){}location.replace('/login')};
+$('pwForm').onsubmit=async e=>{e.preventDefault();const cur=$('pwCur').value,nx=$('pwNew').value,cf=$('pwConf').value,er=$('pwErr');er.textContent='';
+ if(nx.length<10){er.textContent='Use a new password of at least 10 characters.';return}
+ if(nx!==cf){er.textContent='The new passwords don’t match.';return}
+ try{await api('POST','/api/password',{current:cur,next:nx});$('pwForm').reset();toast('Password changed')}catch(err){er.textContent=err.message}};
+
+// ---------- stats & spending interactions ----------
+$('stats').addEventListener('click',e=>{const b=e.target.closest('.stat');if(b)$(b.dataset.go).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+$('mPrev').onclick=()=>{curAuto=false;cur=mAdd(cur,-1);catSel=null;showAll=false;renderSpend()};
+$('mNext').onclick=()=>{curAuto=false;cur=mAdd(cur,1);catSel=null;showAll=false;renderSpend()};
+$('cols').addEventListener('click',e=>{const c=e.target.closest('.col');if(c){curAuto=false;cur=c.dataset.m;catSel=null;showAll=false;renderSpend()}});
+$('cats').addEventListener('click',e=>{const c=e.target.closest('.cat');if(c){catSel=catSel===c.dataset.cat?null:c.dataset.cat;showAll=false;renderSpend()}});
+$('bMore').onclick=()=>{showAll=!showAll;renderSpend()};
+$('txList').addEventListener('change',e=>{
+ if(e.target.tagName!=='SELECT')return;if(demoT()){toast('That’s sample data. Import a statement to get started.');renderSpend();return}
+ const id=e.target.closest('.tx').dataset.id,it=(tx[cur]||[]).find(x=>x.id===id);if(!it)return;
+ const cat=e.target.value,k=key(it.desc);it.cat=cat;it.man=1;
+ // remember for this merchant and apply to its other un-edited charges this month
+ let n=0;if(k){rules[k]=cat;for(const x of tx[cur])if(x!==it&&!x.man&&key(x.desc)===k){x.cat=cat;n++}}
+ enqueue(async()=>{await saveMonths([cur]);if(k)await saveRules();toast('Future “'+it.desc.slice(0,24)+'” charges will go to '+cat+(n?' (updated '+n+' more)':''))});
+});
+$('txList').addEventListener('click',e=>{
+ if(e.target.tagName!=='BUTTON')return;if(demoT()){toast('That’s sample data. Import a statement to get started.');return}
+ const id=e.target.closest('.tx').dataset.id;tx[cur]=(tx[cur]||[]).filter(x=>x.id!==id);enqueue(()=>saveMonths([cur]).then(()=>toast('Charge removed')));
+});
+// add a charge
+$('tCat').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');
+$('bAddTx').onclick=()=>{if(store==='loading')return;$('frmTx').reset();$('tDate').value=cur===today().slice(0,7)||!cur?today():cur+'-01';$('tCat').value='Other';$('dlgTx').showModal()};
+$('tDesc').oninput=()=>{$('tCat').value=categorize($('tDesc').value,rules)};
+$('tClose').onclick=()=>$('dlgTx').close();
+$('frmTx').onsubmit=e=>{e.preventDefault();const d=$('tDate').value;if(!/^\d{4}-\d\d-\d\d$/.test(d))return;
+ const x=cleanTx({id:'t'+uid6(),d,desc:$('tDesc').value.trim(),amt:+$('tAmt').value,cat:$('tCat').value,man:1});if(!x.desc||!x.amt)return;
+ const m=d.slice(0,7);(tx[m]=tx[m]||[]).push(x);cur=m;curAuto=false;catSel=null;$('dlgTx').close();enqueue(()=>saveMonths([m]).then(()=>toast('Charge added')))};
+// import
+$('csv').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(store==='loading'){toast('Still loading, try again in a moment');return}
+ const r=new FileReader();r.onload=()=>{const res=readStatement(r.result);if(res.error){toast(res.error);return}
+  const seen=new Set();for(const a of Object.values(tx))for(const x of a)seen.add(x.d+'|'+x.desc+'|'+x.amt);
+  const fresh=res.items.filter(x=>!seen.has(x.d+'|'+x.desc+'|'+x.amt));
+  const ds=res.items.map(x=>x.d).sort();pendingImp=fresh;
+  const spend=fresh.filter(x=>!EXCLUDED.has(categorize(x.desc,rules))).reduce((s,x)=>s+x.amt,0);
+  $('impSum').textContent=`Found ${res.items.length} transactions from ${new Date(ds[0]+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})} to ${new Date(ds[ds.length-1]+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}. `+(fresh.length?`${fresh.length} are new, about ${f0.format(spend)} of spending.`:'All of them are already imported.')+(res.items.length-fresh.length&&fresh.length?` ${res.items.length-fresh.length} already imported will be skipped.`:'');
+  $('impGo').disabled=!fresh.length;
+  $('impAcct').innerHTML='<option value="">Not specified</option>'+accounts.filter(a=>a.type==='credit'||a.type==='checking').map(a=>`<option>${esc(a.name)}</option>`).join('');
+  $('dlgImp').showModal()};r.readAsText(f)};
+$('impClose').onclick=()=>$('dlgImp').close();
+$('frmImp').onsubmit=e=>{e.preventDefault();const acct=$('impAcct').value,items=pendingImp||[];$('dlgImp').close();if(!items.length)return;
+ const ms=new Set();for(const x of items){const m=x.d.slice(0,7);ms.add(m);(tx[m]=tx[m]||[]).push(cleanTx({id:'i'+uid6()+Math.random().toString(36).slice(2,5),...x,cat:categorize(x.desc,rules),acct}))}
+ for(const m of ms)if(tx[m].length>1500)tx[m]=tx[m].slice(-1500);
+ const list=[...ms].sort();cur=list[list.length-1];curAuto=false;catSel=null;showAll=false;pendingImp=null;
+ enqueue(()=>saveMonths(list).then(()=>toast('Imported '+items.length+' transactions')))};
+
+// ---------- accounts ----------
+$('fType').innerHTML=Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${esc(v[0])}</option>`).join('');
+function syncType(){const t=$('fType').value,d=isDebt(t);$('credFields').hidden=!d;$('fLimit').parentElement.hidden=t!=='credit';$('lBal').textContent=d?'Amount owed':'Current balance'}
+$('fType').onchange=syncType;
+function openDlg(a){
+ if(demoA()&&a){toast('That’s sample data. Add your own account to get started.');return}
+ editing=a||null;$('dTitle').textContent=a?'Edit account':'Add account';
+ $('fName').value=a?.name||'';$('fInst').value=a?.inst||'';$('fType').value=a?.type||'savings';
+ $('fBal').value=a?a.bal:'';$('fLimit').value=a?.limit||'';$('fApr').value=a?.apr||'';
+ const lk=!!(a&&a.linked);$('fBal').disabled=lk;$('fLimit').disabled=lk;$('linkNote').hidden=!lk;
+ $('bDel').hidden=!a||lk;$('bDel').textContent='Delete';$('bDel').dataset.arm='';syncType();$('dlg').showModal();
+}
+$('bAdd').onclick=()=>openDlg();
+$('bClose').onclick=()=>$('dlg').close();
+$('frm').onsubmit=ev=>{ev.preventDefault();const t=$('fType').value;
+ const a={id:editing?.id||('a'+uid6()),name:$('fName').value.trim(),inst:$('fInst').value.trim(),type:t,bal:+$('fBal').value||0,limit:t==='credit'?+$('fLimit').value||0:0,apr:isDebt(t)?+$('fApr').value||0:0,updated:today()};
+ if(editing&&editing.linked)Object.assign(a,{bal:editing.bal,limit:editing.limit,updated:editing.updated,linked:1,item:editing.item,mask:editing.mask});
+ if(!a.name)return;const c={...clean(a),id:a.id},was=!!editing;
+ $('dlg').close();enqueue(()=>saveAccounts([c]).then(()=>toast(was?'Account updated':'Account added')));
+};
+$('bDel').onclick=()=>{const b=$('bDel');if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again to delete';return}
+ const id=editing.id;$('dlg').close();enqueue(()=>saveAccounts([],[id]).then(()=>toast('Account deleted')))};
+$('groups').addEventListener('click',e=>{if(bulk)return;const r=e.target.closest('.row');if(r)openDlg(viewA().find(a=>a.id===r.dataset.id))});
+$('groups').addEventListener('keydown',e=>{if(e.key==='Enter'&&!bulk){const r=e.target.closest('.row');if(r)openDlg(viewA().find(a=>a.id===r.dataset.id))}});
+$('bUpdate').onclick=()=>{bulk=true;renderAccounts();document.querySelector('input.bal')?.focus()};
+$('bCancel').onclick=()=>{bulk=false;render()};
+$('bSaveAll').onclick=()=>{const changed=[];
+ document.querySelectorAll('input.bal').forEach(i=>{const a=accounts.find(x=>x.id===i.dataset.bal);if(a)changed.push({...a,bal:Math.round((+i.value||0)*100)/100,updated:today()})});
+ bulk=false;enqueue(()=>saveAccounts(changed).then(()=>toast('Balances saved')))};
+
+// ---------- backup ----------
+$('bCopy').onclick=async()=>{const txt=JSON.stringify({accounts,history,tx,rules});try{await navigator.clipboard.writeText(txt);toast('Backup copied')}catch(e){$('restoreTxt').value=txt;$('restoreTxt').select();toast('Copy blocked: the backup is in the box below')}};
+$('bRestore').onclick=()=>{let d;try{d=JSON.parse($('restoreTxt').value)}catch(e){toast('That doesn’t look like a backup');return}
+ const A=(Array.isArray(d.accounts)?d.accounts:[]).filter(a=>a&&a.name&&/^[A-Za-z0-9_-]{1,60}$/.test(String(a.id))).map(a=>({...clean(a),id:String(a.id)}));
+ const H=(Array.isArray(d.history)?d.history:[]).filter(p=>p&&/^\d{4}-\d\d-\d\d$/.test(p.d)&&isFinite(p.nw));
+ const ms=[];if(d.tx&&typeof d.tx==='object')for(const [m,a] of Object.entries(d.tx))if(/^\d{4}-\d\d$/.test(m)&&Array.isArray(a)){const ids=new Set((tx[m]||[]).map(x=>x.id));tx[m]=[...(tx[m]||[]),...a.filter(x=>x&&x.id&&!ids.has(x.id)&&/^\d{4}-\d\d-\d\d$/.test(x.d)).map(cleanTx)];ms.push(m)}
+ if(d.rules&&typeof d.rules==='object')for(const [k,v] of Object.entries(d.rules))if(CATS.includes(v))rules[String(k).slice(0,60)]=v;
+ if(!A.length&&!ms.length){toast('Nothing to restore in that backup');return}
+ enqueue(async()=>{if(H.length){const m={};[...history,...H].forEach(p=>m[p.d]=p);history=Object.values(m).sort((a,b)=>a.d<b.d?-1:1)}
+  if(A.length)await saveAccounts(A);if(ms.length)await saveMonths(ms);await saveRules();$('restoreTxt').value='';toast('Backup restored')});
+};
+
+init();
+}
+</script>
+</body></html>

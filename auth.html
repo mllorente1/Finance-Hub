@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finance Hub · Sign in</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f3ee);--mute:light-dark(#5b6168,#93a39b);--line:light-dark(#d9dde0,#24382e);--band:light-dark(#008f53,#0b3a26);--err:light-dark(#c13b2a,#ff7a66);--field:light-dark(#fff,#0d1f17)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--band);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:grid;place-items:center;padding:24px 16px}
+.card{background:var(--bg);width:min(420px,100%);border-radius:18px;padding:clamp(24px,5vw,40px);box-shadow:0 24px 60px #0004}
+.brand{font:500 15px "Space Grotesk",sans-serif;color:var(--band);margin:0 0 18px;letter-spacing:.01em}
+:root .brand{color:light-dark(#008f53,#2fd08a)}
+h1{font:500 30px/1.1 "Space Grotesk",sans-serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;font-size:15px}
+form{display:grid;gap:16px}
+label{display:grid;gap:6px;font-size:14px;font-weight:500}
+input{font:16px Inter,sans-serif;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);width:100%}
+input:focus-visible,button:focus-visible{outline:3px solid #2fd08a;outline-offset:2px}
+.pw{position:relative}.pw input{padding-right:72px}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:34px;padding:0 10px;border:0;background:none;color:var(--mute);font:500 13px Inter;cursor:pointer;border-radius:8px}
+.hint{font-size:13px;color:var(--mute);font-weight:400}
+.go{min-height:48px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font:600 16px Inter;cursor:pointer;margin-top:4px}
+.go:disabled{opacity:.5;cursor:default}
+.err{color:var(--err);font-size:14px;min-height:1.4em;margin:0}
+.foot{font-size:13px;color:var(--mute);margin:20px 0 0}
+code{font-size:12px;background:light-dark(#eef2f0,#0d1f17);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+</style></head><body>
+<main class="card">
+ <p class="brand">Finance Hub</p>
+ <h1 id="title">Sign in</h1>
+ <p class="sub" id="sub">Welcome back.</p>
+ <form id="f" novalidate>
+  <label>Username<input id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+  <label><span>Password <span class="hint" id="pwHint"></span></span><span class="pw"><input id="p" name="password" type="password" required><button type="button" id="show" aria-label="Show password">Show</button></span></label>
+  <label id="confirmWrap" hidden>Confirm password<input id="c" type="password" autocomplete="new-password"></label>
+  <p class="err" id="err" role="alert"></p>
+  <button class="go" id="go" type="submit">Sign in</button>
+ </form>
+ <p class="foot" id="foot"></p>
+</main>
+<script>
+{
+const setup=location.pathname==='/setup';
+const $=id=>document.getElementById(id);
+if(setup){
+ document.title='Finance Hub · Create your account';
+ $('title').textContent='Create your account';
+ $('sub').textContent='This account lives only on this computer. You’ll use it to sign in to your dashboard.';
+ $('pwHint').textContent='· at least 10 characters';
+ $('p').autocomplete='new-password';$('confirmWrap').hidden=false;$('go').textContent='Create account';
+ $('foot').textContent='Pick something you don’t use anywhere else. Your password is stored scrambled (hashed), never as plain text.';
+}else{
+ $('p').autocomplete='current-password';
+ $('foot').innerHTML='Forgot your password? Close the app, then run <code>node server.js reset-password</code> in its folder.';
+}
+$('show').onclick=()=>{const t=$('p').type==='password';$('p').type=t?'text':'password';$('c').type=$('p').type;$('show').textContent=t?'Hide':'Show';$('show').setAttribute('aria-label',t?'Hide password':'Show password')};
+$('u').focus();
+$('f').onsubmit=async e=>{
+ e.preventDefault();$('err').textContent='';
+ const username=$('u').value.trim(),password=$('p').value;
+ if(!username||!password){$('err').textContent='Enter a username and password.';return}
+ if(setup){
+  if(!/^[A-Za-z0-9._-]{3,32}$/.test(username)){$('err').textContent='Usernames are 3–32 letters, numbers, dots, dashes or underscores.';return}
+  if(password.length<10){$('err').textContent='Use a password of at least 10 characters.';return}
+  if(password!==$('c').value){$('err').textContent='The two passwords don’t match.';return}
+ }
+ $('go').disabled=true;
+ try{
+  const r=await fetch(setup?'/api/setup':'/api/login',{method:'POST',headers:{'Content-Type':'application/json','X-FH':'1'},body:JSON.stringify({username,password})});
+  const j=await r.json().catch(()=>({}));
+  if(r.ok){location.replace('/');return}
+  $('err').textContent=j.error||'Something went wrong. Try again.';
+  if(!setup){$('p').value='';$('p').focus()}
+ }catch(err){$('err').textContent='Can’t reach the app. Is the Finance Hub window still open?'}
+ $('go').disabled=false;
+};
+}
+</script>
+</body></html>
